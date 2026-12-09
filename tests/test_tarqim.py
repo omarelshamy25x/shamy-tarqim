@@ -271,3 +271,39 @@ def test_check_can_print_json():
 def test_the_cli_reads_standard_input():
     out = _run([sys.executable, "-m", "shamy_tarqim"], input="\u0645\u0631\u062d\u0628\u0627 , \u0643\u064a\u0641\n", capture_output=True, check=True)
     assert out.stdout.strip() == "مرحبا، كيف"
+
+def test_numbers_keep_internal_separators():
+    # ASCII numbers keep commas and decimal points intact
+    assert fix("1,000") == "1,000"
+    assert fix("1,000.50") == "1,000.50"
+    assert fix("3,5") == "3,5"
+    assert fix_spacing("1,000.50") == "1,000.50"
+
+    # Numbers inside Arabic sentences: internal comma stays ASCII, word comma converts
+    assert fix("مرحبا 1,000.50") == "مرحبا 1,000.50"
+    assert fix("السعر 1,000.50, شكرا") == "السعر 1,000.50، شكرا"
+    assert to_arabic("السعر 1,000, شكرا") == "السعر 1,000، شكرا"
+
+    # Arabic-Indic digits and Arabic number separators (U+066B ٫ and U+066C ٬)
+    assert fix("١٬٠٠٠") == "١٬٠٠٠"
+    assert fix("١٬٠٠٠٫٥٠") == "١٬٠٠٠٫٥٠"
+    assert fix("السعر ١٬٠٠٠٫٥٠، شكرا") == "السعر ١٬٠٠٠٫٥٠، شكرا"
+
+    # Normal word punctuation still gets spaced and converted
+    assert fix("مرحبا, كيف") == "مرحبا، كيف"
+    assert fix("مرحبا,كيف") == "مرحبا، كيف"
+
+    # problems() does not report errors on valid number separators
+    assert problems("1,000.50") == []
+    assert problems("السعر 1,000.50") == []
+    assert problems("١٬٠٠٠٫٥٠") == []
+
+    # Round-trip check requested by maintainer: problems(fix(text)) must be empty
+    for sample in [
+        "1,000.50",
+        "مرحبا 1,000.50",
+        "السعر 1,000.50, شكرا",
+        "١٬٠٠٠٫٥٠",
+        "مرحبا,كيف 3,5",
+    ]:
+        assert problems(fix(sample)) == []

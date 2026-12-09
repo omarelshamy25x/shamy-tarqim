@@ -56,6 +56,19 @@ MIRROR = {
 _ARABIC_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
 
 
+_DIGITS = frozenset("0123456789\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669")
+_NUMBER_SEPS = frozenset(",.\u066b\u066c")
+
+
+def _is_number_separator(text: str, index: int) -> bool:
+    return (
+        0 < index < len(text) - 1
+        and text[index] in _NUMBER_SEPS
+        and text[index - 1] in _DIGITS
+        and text[index + 1] in _DIGITS
+    )
+
+
 def is_arabic(char: str) -> bool:
     """True when ``char`` is an Arabic letter or mark."""
     code = ord(char)
@@ -99,7 +112,7 @@ def to_arabic(text: str, require_arabic: bool = True) -> str:
     out = []
     for index, char in enumerate(text):
         replacement = TO_ARABIC.get(char)
-        if replacement is None or (require_arabic and not _neighbour_is_arabic(text, index)):
+        if replacement is None or _is_number_separator(text, index) or (require_arabic and not _neighbour_is_arabic(text, index)):
             out.append(char)
         else:
             out.append(replacement)
@@ -143,8 +156,8 @@ def fix_spacing(text: str) -> str:
         line = line.rstrip()
         line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
         line = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", line)
-        line = _SPACE_AFTER_RE.sub(r"\1 ", line)
-        line = _RUNS_RE.sub(" ", line)
+        line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
+        line = _RUNS_RE.sub(" ",line)
         lines.append(line)
     return "\n".join(lines)
 
@@ -191,7 +204,7 @@ def problems(text: str) -> list:
     """
     found = []
     for index, char in enumerate(text):
-        if char in TO_ARABIC and _neighbour_is_arabic(text, index):
+        if char in TO_ARABIC and not _is_number_separator(text, index) and _neighbour_is_arabic(text, index):
             found.append(
                 {
                     "code": "latin-punctuation",
@@ -207,7 +220,7 @@ def problems(text: str) -> list:
                     "message": "no space before %r" % char,
                 }
             )
-        if char in NO_SPACE_BEFORE and index + 1 < len(text):
+        if char in NO_SPACE_BEFORE and index + 1 < len(text) and not _is_number_separator(text, index):
             nxt = text[index + 1]
             if not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS:
                 found.append(
