@@ -178,7 +178,7 @@ def problems(text: str) -> list:
 
     Returns a list of dicts with ``code``, ``index`` and a short ``message``. The codes are
     ``latin-punctuation`` (an ASCII mark next to Arabic text), ``space-before-punctuation``,
-    ``missing-space-after-punctuation`` and ``unbalanced-bracket``.
+    ``space-after-opening-bracket``, ``missing-space-after-punctuation`` and ``unbalanced-bracket``.
     """
     found = []
     for index, char in enumerate(text):
@@ -208,6 +208,14 @@ def problems(text: str) -> list:
                         "message": "a space belongs after %r" % char,
                     }
                 )
+        if char in OPENERS and index + 1 < len(text) and text[index + 1].isspace():
+            found.append(
+                {
+                    "code": "space-after-opening-bracket",
+                    "index": index,
+                    "message": "no space after %r" % char,
+                }
+            )
     for index, char in unbalanced(text):
         found.append(
             {
