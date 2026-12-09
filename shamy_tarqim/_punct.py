@@ -27,6 +27,9 @@ TO_LATIN = {value: key for key, value in TO_ARABIC.items()}
 #: Punctuation that never takes a space before it, in either set.
 NO_SPACE_BEFORE = ",;?.:!%" + ARABIC_COMMA + ARABIC_SEMICOLON + ARABIC_QUESTION + "\u066a"
 
+#: Opening brackets, which never take a space after them.
+OPENERS = "([{<\u00ab\u201c\u2018"
+
 #: Closing brackets, which also never take a space before them.
 CLOSERS = ")]}"
 
