@@ -148,17 +148,20 @@ def fix_spacing(text: str) -> str:
 
     Removes a space before punctuation or a closing bracket or quote and after an opener,
     puts exactly one space after
-    punctuation when something follows it, squeezes runs of spaces, and strips trailing
+    punctuation when something follows it, squeezes runs of spaces, preserves leading
+    indentation, and strips trailing
     spaces at the end of each line. Newlines and the words themselves are left alone.
     """
     lines = []
     for line in text.split("\n"):
         line = line.rstrip()
-        line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
-        line = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", line)
-        line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
-        line = _RUNS_RE.sub(" ",line)
-        lines.append(line)
+        body = line.lstrip(" \t")
+        indent = line[: len(line) - len(body)]
+        body = _NO_SPACE_BEFORE_RE.sub(r"\1", body)
+        body = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", body)
+        body = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(body, m.start()) else m.group(1) + " ", body)
+        body = _RUNS_RE.sub(" ", body)
+        lines.append(indent + body)
     return "\n".join(lines)
 
 

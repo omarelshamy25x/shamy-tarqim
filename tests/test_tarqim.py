@@ -168,6 +168,16 @@ def test_lines_are_kept_and_trailing_spaces_stripped():
     assert fix_spacing("سطر   \nسطر تاني") == "سطر\nسطر تاني"
 
 
+def test_leading_indentation_is_preserved():
+    assert fix_spacing("    code_line = 1") == "    code_line = 1"
+    assert fix("    code_line = 1") == "    code_line = 1"
+    assert fix_spacing("\t\tindented_tab = 1") == "\t\tindented_tab = 1"
+    assert fix_spacing("    مرحبا   ،   كيف   ") == "    مرحبا، كيف"
+    assert fix_spacing("    }") == "    }"
+    assert fix_spacing("    )") == "    )"
+    assert fix_spacing("    ") == ""
+
+
 def test_spacing_changes_no_mark_only_the_space():
     assert fix_spacing("مرحبا , كيف") == "مرحبا, كيف"
 
