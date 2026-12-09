@@ -101,7 +101,12 @@ def test_runs_of_spaces_are_squeezed():
 
 def test_a_space_before_a_closing_bracket_is_removed():
     assert fix_spacing("(نص )") == "(نص)"
-
+    
+def test_a_space_after_an_opening_bracket_is_removed():
+    assert fix_spacing("( نص )") == "(نص)"
+    
+def test_spaces_after_an_opening_bracket_and_before_a_closing_bracket_are_removed():
+    assert fix_spacing("نص [ نص ]") == "نص [نص]"
 
 def test_lines_are_kept_and_trailing_spaces_stripped():
     assert fix_spacing("سطر   \nسطر تاني") == "سطر\nسطر تاني"
@@ -162,6 +167,10 @@ def test_a_latin_mark_next_to_arabic_is_reported():
 def test_a_space_before_punctuation_is_reported():
     codes = [item["code"] for item in problems("مرحبا ، كيف")]
     assert "space-before-punctuation" in codes
+    
+def test_a_space_after_an_opening_bracket_is_reported():
+    codes = [i["code"] for i in problems("( نص )")]
+    assert "space-after-opening-bracket" in codes
 
 
 def test_a_missing_space_after_punctuation_is_reported():
