@@ -44,10 +44,12 @@ one Arabic name in it keeps its own punctuation, and a line of Arabic gets Arabi
 `to_arabic(text, require_arabic=False)` converts every mark, for text you already know is
 Arabic. `to_latin()` is the same thing in reverse, for text going into an ASCII column.
 
-`fix_spacing(text)` removes a space before punctuation or a closing bracket and after an
-opening bracket, puts exactly one
+`fix_spacing(text)` removes a space before punctuation or a closing bracket or quote and after an
+opening bracket or quote, puts exactly one
 space after punctuation when something follows it, squeezes runs of spaces and strips trailing
-spaces. Newlines and words are untouched.
+spaces. Newlines and words are untouched. Paired closing quotes `»`, `”` and `’` follow the
+same spacing rule as `)`, `]` and `}`. Comparison operators such as `>` and ambiguous ASCII
+double quotes are left alone.
 
 `fix(text)` does both, which is what most callers want.
 
@@ -56,6 +58,7 @@ spaces. Newlines and words are untouched.
 `space-before-punctuation`, `missing-space-after-punctuation`, `space-after-opening-bracket`
 and `unbalanced-bracket`. It is
 what the `--check` flag prints, and it exits 1 when it finds something, so it works in CI.
+`space-before-punctuation` also reports spaces or tabs before closing brackets and quotes.
 
 `unbalanced(text)` and `mirror(text)` handle brackets: the first finds the ones without a
 partner (checking nesting, so `([)]` is two problems), the second swaps each bracket for its

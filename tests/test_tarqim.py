@@ -127,7 +127,41 @@ def test_a_space_after_an_opening_bracket_is_removed():
 
 def test_a_space_after_an_opening_bracket_is_reported():
     codes = [item["code"] for item in problems("( نص )")]
-    assert codes == ["space-after-opening-bracket"]
+    assert codes == ["space-after-opening-bracket", "space-before-punctuation"]
+
+
+@pytest.mark.parametrize("opener, closer", [("«", "»"), ("“", "”"), ("‘", "’")])
+@pytest.mark.parametrize("space", [" ", "\t"])
+def test_closing_quote_spacing_agrees_with_the_checker(opener, closer, space):
+    text = "قال %s%sنص%s%s ثم سكت" % (opener, space, space, closer)
+    expected = "قال %sنص%s ثم سكت" % (opener, closer)
+    assert fix_spacing(text) == expected
+    assert fix(text) == expected
+    assert fix_spacing(expected) == expected
+    assert problems(expected) == []
+    assert problems(text) == [
+        {
+            "code": "space-after-opening-bracket",
+            "index": text.index(opener),
+            "message": "no space after %r" % opener,
+        },
+        {
+            "code": "space-before-punctuation",
+            "index": text.index(closer),
+            "message": "no space before %r" % closer,
+        },
+    ]
+
+
+@pytest.mark.parametrize("text", ["س > 5", 'قال " نص "', 'قال "نص"'])
+def test_comparisons_and_ascii_quotes_keep_their_spacing(text):
+    assert fix_spacing(text) == text
+    assert problems(text) == []
+
+
+def test_punctuation_inside_quotes_does_not_gain_a_space_before_the_closer():
+    assert fix("قال « نص ! »") == "قال «نص!»"
+    assert problems(fix("قال « نص ! »")) == []
 
 
 def test_lines_are_kept_and_trailing_spaces_stripped():
@@ -266,6 +300,23 @@ def test_check_can_print_json():
     out = _run([sys.executable, "-m", "shamy_tarqim", "--check", "--json", "مرحبا, كيف"], capture_output=True)
     assert out.returncode == 1
     assert '"code"' in out.stdout
+
+
+def test_check_reports_a_space_before_a_closing_quote_until_fixed():
+    text = "قال «نص »"
+    out = _run(
+        [sys.executable, "-m", "shamy_tarqim", "--check", text], capture_output=True
+    )
+    assert out.returncode == 1
+    assert "space-before-punctuation" in out.stdout
+    fixed = _run([sys.executable, "-m", "shamy_tarqim", text], capture_output=True, check=True)
+    assert fixed.stdout.strip() == "قال «نص»"
+    checked = _run(
+        [sys.executable, "-m", "shamy_tarqim", "--check", fixed.stdout.strip()],
+        capture_output=True,
+    )
+    assert checked.returncode == 0
+    assert checked.stdout.strip() == ""
 
 
 def test_the_cli_reads_standard_input():

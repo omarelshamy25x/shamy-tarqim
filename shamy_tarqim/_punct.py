@@ -27,8 +27,8 @@ TO_LATIN = {value: key for key, value in TO_ARABIC.items()}
 #: Punctuation that never takes a space before it, in either set.
 NO_SPACE_BEFORE = ",;?.:!%" + ARABIC_COMMA + ARABIC_SEMICOLON + ARABIC_QUESTION + "\u066a"
 
-#: Closing brackets, which also never take a space before them.
-CLOSERS = ")]}"
+#: Closing brackets and paired quotes, which never take a space before them.
+CLOSERS = ")]}\u00bb\u201d\u2019"
 
 #: Opening brackets and quotes, which never take a space after them.
 OPENERS = "([{<\u00ab\u201c\u2018"
@@ -133,7 +133,7 @@ _RUNS_RE = re.compile(r"[ \t]{2,}")
 def fix_spacing(text: str) -> str:
     """Tidy the spaces around punctuation, without touching the words.
 
-    Removes a space before punctuation or a closing bracket and after an opening bracket,
+    Removes a space before punctuation or a closing bracket or quote and after an opener,
     puts exactly one space after
     punctuation when something follows it, squeezes runs of spaces, and strips trailing
     spaces at the end of each line. Newlines and the words themselves are left alone.
@@ -188,6 +188,8 @@ def problems(text: str) -> list:
     ``latin-punctuation`` (an ASCII mark next to Arabic text), ``space-before-punctuation``,
     ``missing-space-after-punctuation``, ``space-after-opening-bracket`` and
     ``unbalanced-bracket``.
+
+    ``space-before-punctuation`` also covers spaces before closing brackets and quotes.
     """
     found = []
     for index, char in enumerate(text):
@@ -199,7 +201,7 @@ def problems(text: str) -> list:
                     "message": "use %r instead of %r next to Arabic text" % (TO_ARABIC[char], char),
                 }
             )
-        if char in NO_SPACE_BEFORE and index and text[index - 1] == " ":
+        if char in NO_SPACE_BEFORE + CLOSERS and index and text[index - 1] in " \t":
             found.append(
                 {
                     "code": "space-before-punctuation",

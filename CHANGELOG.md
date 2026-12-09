@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fix_spacing` removes spaces before paired closing quotes (`»`, `”`, `’`), and `problems`
+  reports spaces or tabs before closing brackets and quotes as `space-before-punctuation`.
 - `fix_spacing` removes a space after an opening bracket, and `problems` reports it as `space-after-opening-bracket`.
 
 ## 0.1.0
