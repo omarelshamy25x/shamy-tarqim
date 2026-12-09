@@ -118,6 +118,7 @@ def to_latin(text: str, require_arabic: bool = True) -> str:
 
 _MARKS = NO_SPACE_BEFORE + CLOSERS
 _NO_SPACE_BEFORE_RE = re.compile(r"[ \t]+([%s])" % re.escape(_MARKS))
+_NO_SPACE_AFTER_RE = re.compile(r"([%s])[ \t]+" % re.escape(OPENERS))
 _SPACE_AFTER_RE = re.compile(r"([%s])(?=[^\s%s])" % (re.escape(NO_SPACE_BEFORE), re.escape(_MARKS)))
 _RUNS_RE = re.compile(r"[ \t]{2,}")
 
@@ -125,14 +126,15 @@ _RUNS_RE = re.compile(r"[ \t]{2,}")
 def fix_spacing(text: str) -> str:
     """Tidy the spaces around punctuation, without touching the words.
 
-    Removes a space before punctuation or a closing bracket, puts exactly one space after
-    punctuation when something follows it, squeezes runs of spaces, and strips trailing
-    spaces at the end of each line. Newlines and the words themselves are left alone.
+    Removes a space before punctuation or a closing bracket, or a space after an opening bracket, 
+    puts exactly one space after punctuation when something follows it, squeezes runs of spaces, 
+    and strips trailing spaces at the end of each line. Newlines and the words themselves are left alone.
     """
     lines = []
     for line in text.split("\n"):
         line = line.rstrip()
         line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
+        line = _NO_SPACE_AFTER_RE.sub(r"\1", line)
         line = _SPACE_AFTER_RE.sub(r"\1 ", line)
         line = _RUNS_RE.sub(" ", line)
         lines.append(line)
