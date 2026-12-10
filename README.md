@@ -46,8 +46,10 @@ Arabic. `to_latin()` is the same thing in reverse, for text going into an ASCII 
 
 `fix_spacing(text)` removes a space before punctuation or a closing bracket or quote and after an
 opening bracket or quote, puts exactly one
-space after punctuation when something follows it, squeezes runs of spaces and strips trailing
-spaces. Newlines and words are untouched. Paired closing quotes `»`, `”` and `’` follow the
+space after punctuation when something follows it, squeezes runs of spaces between words and
+strips trailing spaces. A run of spaces or tabs at the start of a line is indentation: it is left
+exactly as it is, so a code block or a nested list keeps its left margin. Newlines and words are
+untouched. Paired closing quotes `»`, `”` and `’` follow the
 same spacing rule as `)`, `]` and `}`. Comparison operators such as `>` and ambiguous ASCII
 double quotes are left alone.
 

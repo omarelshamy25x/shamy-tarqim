@@ -168,6 +168,52 @@ def test_lines_are_kept_and_trailing_spaces_stripped():
     assert fix_spacing("سطر   \nسطر تاني") == "سطر\nسطر تاني"
 
 
+@pytest.mark.parametrize("indent", ["  ", "    ", "\t", "\t  "])
+def test_leading_indentation_is_kept_as_it_is(indent):
+    text = "مرحبا\n%sكيف حالك" % indent
+    assert fix_spacing(text) == text
+    assert fix(text) == text
+
+
+def test_indentation_on_the_first_line_is_kept_too():
+    text = "    مرحبا بكم"
+    assert fix_spacing(text) == text
+    assert fix(text) == text
+
+
+def test_a_nested_list_keeps_its_indentation():
+    text = "قائمة:\n  - الأول\n  - الثاني\n    - فرعي"
+    assert fix(text) == text
+    assert fix_spacing(text) == text
+
+
+def test_an_indented_code_block_stays_valid_python():
+    snippet = "def greet():\n    return 'مرحبا'"
+    fixed = fix(snippet)
+    assert fixed == snippet
+    namespace = {}
+    exec(compile(fixed, "<test>", "exec"), namespace)
+    assert namespace["greet"]() == "مرحبا"
+
+
+def test_indentation_is_kept_while_runs_between_words_are_squeezed():
+    assert fix("    مرحبا    كيف") == "    مرحبا كيف"
+    assert fix_spacing("    مرحبا    كيف") == "    مرحبا كيف"
+
+
+def test_indentation_is_kept_and_trailing_spaces_still_stripped():
+    text = "    سطر   \n        سطر تاني   "
+    expected = "    سطر\n        سطر تاني"
+    assert fix_spacing(text) == expected
+    assert fix(text) == expected
+
+
+def test_fixing_twice_changes_nothing_with_indentation():
+    text = "قائمة:\n  - الأول\n\n    مرحبا    كيف   "
+    once = fix(text)
+    assert fix(once) == once
+
+
 def test_spacing_changes_no_mark_only_the_space():
     assert fix_spacing("مرحبا , كيف") == "مرحبا, كيف"
 
