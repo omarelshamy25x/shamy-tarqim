@@ -139,6 +139,10 @@ def to_latin(text: str, require_arabic: bool = True) -> str:
 _MARKS = NO_SPACE_BEFORE + CLOSERS
 _NO_SPACE_BEFORE_RE = re.compile(r"[ \t]+([%s])" % re.escape(_MARKS))
 _SPACE_AFTER_RE = re.compile(r"([%s])(?=[^\s%s])" % (re.escape(NO_SPACE_BEFORE), re.escape(_MARKS)))
+# A tab right after punctuation or a closing bracket is the spacing the docstring
+# promises to normalise to one space. A tab between two words may be deliberate
+# (a table cell, say), so only a tab in this position is touched.
+_TAB_AFTER_RE = re.compile(r"([%s])\t[ \t]*(?=[^\s%s])" % (re.escape(_MARKS), re.escape(_MARKS)))
 _NO_SPACE_AFTER_OPENER_RE = re.compile(r"([%s])[ \t]+" % re.escape(OPENERS))
 _RUNS_RE = re.compile(r"[ \t]{2,}")
 
@@ -160,6 +164,7 @@ def fix_spacing(text: str) -> str:
         indent, line = line[:margin], line[margin:]
         line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
         line = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", line)
+        line = _TAB_AFTER_RE.sub(r"\1 ", line)
         line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
         line = _RUNS_RE.sub(" ",line)
         lines.append(indent + line)
@@ -228,7 +233,21 @@ def problems(text: str) -> list:
             )
         if char in NO_SPACE_BEFORE and index + 1 < len(text) and not _is_number_separator(text, index):
             nxt = text[index + 1]
-            if not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS:
+            if nxt == "\t":
+                # A tab is not the one space fix_spacing() puts here, so it is
+                # reported the same way a missing space is, unless nothing but
+                # a closer or the end of the line follows it.
+                following = index + 1
+                while following < len(text) and text[following] in " \t":
+                    following += 1
+                missing = (
+                    following < len(text)
+                    and not text[following].isspace()
+                    and text[following] not in NO_SPACE_BEFORE + CLOSERS
+                )
+            else:
+                missing = not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS
+            if missing:
                 found.append(
                     {
                         "code": "missing-space-after-punctuation",

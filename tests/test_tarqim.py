@@ -111,6 +111,30 @@ def test_a_missing_space_after_punctuation_is_added():
     assert fix_spacing("مرحبا،كيف") == "مرحبا، كيف"
 
 
+@pytest.mark.parametrize("mark", ["،", "؛", "؟", "!"])
+def test_a_tab_after_punctuation_becomes_one_space(mark):
+    text = "مرحبا%s\tكيف" % mark
+    assert fix_spacing(text) == "مرحبا%s كيف" % mark
+    codes = [item["code"] for item in problems(text)]
+    assert codes == ["missing-space-after-punctuation"]
+
+
+def test_a_tab_after_a_closing_bracket_becomes_one_space():
+    assert fix_spacing("(نص)\tكيف") == "(نص) كيف"
+
+
+def test_a_tab_between_words_is_left_alone():
+    # Only the tab after punctuation is normalised; a tab between words may be
+    # deliberate, for example inside a table cell.
+    assert fix_spacing("مرحبا\tكيف") == "مرحبا\tكيف"
+    assert problems("مرحبا\tكيف") == []
+
+
+def test_a_tab_after_punctuation_keeps_the_indentation():
+    assert fix_spacing("  مرحبا،\tكيف") == "  مرحبا، كيف"
+    assert fix_spacing("\tمرحبا،\tكيف") == "\tمرحبا، كيف"
+
+
 def test_runs_of_spaces_are_squeezed():
     assert fix_spacing("مرحبا    كيف") == "مرحبا كيف"
 
