@@ -69,6 +69,21 @@ def _is_number_separator(text: str, index: int) -> bool:
     )
 
 
+def _is_number_separator_across_tabs(text: str, index: int) -> bool:
+    """True when ``text[index]`` separates two numbers across a run of spaces/tabs.
+
+    ``1,250`` and ``1, 250`` are both left alone, so ``1,\\t250`` is too: the
+    mark is a number separator when a digit sits before it and the first
+    non-space character after the run is a digit.
+    """
+    if not (0 < index < len(text) - 1 and text[index] in _NUMBER_SEPS and text[index - 1] in _DIGITS):
+        return False
+    following = index + 1
+    while following < len(text) and text[following] in " \t":
+        following += 1
+    return following > index + 1 and following < len(text) and text[following] in _DIGITS
+
+
 def is_arabic(char: str) -> bool:
     """True when ``char`` is an Arabic letter or mark."""
     code = ord(char)
@@ -164,9 +179,19 @@ def fix_spacing(text: str) -> str:
         indent, line = line[:margin], line[margin:]
         line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
         line = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", line)
-        line = _TAB_AFTER_RE.sub(r"\1 ", line)
+        line = _TAB_AFTER_RE.sub(
+            lambda m: m.group(0) if _is_number_separator_across_tabs(line, m.start()) else m.group(1) + " ",
+            line,
+        )
         line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
-        line = _RUNS_RE.sub(" ",line)
+        # Squeeze runs of spaces/tabs, except a tab run after a number
+        # separator (``1,\t\t250``), which the tab rule above left alone.
+        line = _RUNS_RE.sub(
+            lambda m: m.group(0)
+            if "\t" in m.group(0) and m.start() and _is_number_separator_across_tabs(line, m.start() - 1)
+            else " ",
+            line,
+        )
         lines.append(indent + line)
     return "\n".join(lines)
 
@@ -244,6 +269,7 @@ def problems(text: str) -> list:
                     following < len(text)
                     and not text[following].isspace()
                     and text[following] not in NO_SPACE_BEFORE + CLOSERS
+                    and not _is_number_separator_across_tabs(text, index)
                 )
             else:
                 missing = not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS
