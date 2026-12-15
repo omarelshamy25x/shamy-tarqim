@@ -184,14 +184,7 @@ def fix_spacing(text: str) -> str:
             line,
         )
         line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
-        # Squeeze runs of spaces/tabs, except a tab run after a number
-        # separator (``1,\t\t250``), which the tab rule above left alone.
-        line = _RUNS_RE.sub(
-            lambda m: m.group(0)
-            if "\t" in m.group(0) and m.start() and _is_number_separator_across_tabs(line, m.start() - 1)
-            else " ",
-            line,
-        )
+        line = _RUNS_RE.sub(" ",line)
         lines.append(indent + line)
     return "\n".join(lines)
 

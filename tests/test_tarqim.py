@@ -130,11 +130,22 @@ def test_a_tab_between_words_is_left_alone():
     assert problems("مرحبا\tكيف") == []
 
 
-@pytest.mark.parametrize("text", ["1,\t250", "12,\t250", "1,\t2", "3,\t14", "1,\t250,000", "1,\t\t250"])
+@pytest.mark.parametrize("text", ["1,\t250", "12,\t250", "1,\t2", "3,\t14", "1,\t250,000"])
 def test_a_tab_after_a_number_separator_is_left_alone(text):
     # 1,250 and 1, 250 are both left alone, so a tab between two digits is too,
     # and the reporter stays quiet there for the same reason.
     assert fix_spacing(text) == text
+    assert problems(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("5, \t250", "5, 250"), ("1,  \t250", "1, 250"), ("1,\t 250", "1, 250"), ("12,\t\t34", "12, 34"), ("1,\t\t250", "1, 250")],
+)
+def test_a_space_tab_run_after_a_number_separator_is_still_squeezed(text, expected):
+    # Only the single tab is exempt; a run of spaces/tabs is squeezed as usual,
+    # and the reporter still stays quiet about the separator itself.
+    assert fix_spacing(text) == expected
     assert problems(text) == []
 
 
