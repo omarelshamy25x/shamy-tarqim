@@ -111,6 +111,49 @@ def test_a_missing_space_after_punctuation_is_added():
     assert fix_spacing("مرحبا،كيف") == "مرحبا، كيف"
 
 
+@pytest.mark.parametrize("mark", ["،", "؛", "؟", "!"])
+def test_a_tab_after_punctuation_becomes_one_space(mark):
+    text = "مرحبا%s\tكيف" % mark
+    assert fix_spacing(text) == "مرحبا%s كيف" % mark
+    codes = [item["code"] for item in problems(text)]
+    assert codes == ["missing-space-after-punctuation"]
+
+
+def test_a_tab_after_a_closing_bracket_becomes_one_space():
+    assert fix_spacing("(نص)\tكيف") == "(نص) كيف"
+
+
+def test_a_tab_between_words_is_left_alone():
+    # Only the tab after punctuation is normalised; a tab between words may be
+    # deliberate, for example inside a table cell.
+    assert fix_spacing("مرحبا\tكيف") == "مرحبا\tكيف"
+    assert problems("مرحبا\tكيف") == []
+
+
+@pytest.mark.parametrize("text", ["1,\t250", "12,\t250", "1,\t2", "3,\t14", "1,\t250,000"])
+def test_a_tab_after_a_number_separator_is_left_alone(text):
+    # 1,250 and 1, 250 are both left alone, so a tab between two digits is too,
+    # and the reporter stays quiet there for the same reason.
+    assert fix_spacing(text) == text
+    assert problems(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("5, \t250", "5, 250"), ("1,  \t250", "1, 250"), ("1,\t 250", "1, 250"), ("12,\t\t34", "12, 34"), ("1,\t\t250", "1, 250")],
+)
+def test_a_space_tab_run_after_a_number_separator_is_still_squeezed(text, expected):
+    # Only the single tab is exempt; a run of spaces/tabs is squeezed as usual,
+    # and the reporter still stays quiet about the separator itself.
+    assert fix_spacing(text) == expected
+    assert problems(text) == []
+
+
+def test_a_tab_after_punctuation_keeps_the_indentation():
+    assert fix_spacing("  مرحبا،\tكيف") == "  مرحبا، كيف"
+    assert fix_spacing("\tمرحبا،\tكيف") == "\tمرحبا، كيف"
+
+
 def test_runs_of_spaces_are_squeezed():
     assert fix_spacing("مرحبا    كيف") == "مرحبا كيف"
 

@@ -69,6 +69,21 @@ def _is_number_separator(text: str, index: int) -> bool:
     )
 
 
+def _is_number_separator_across_tabs(text: str, index: int) -> bool:
+    """True when ``text[index]`` separates two numbers across a run of spaces/tabs.
+
+    ``1,250`` and ``1, 250`` are both left alone, so ``1,\\t250`` is too: the
+    mark is a number separator when a digit sits before it and the first
+    non-space character after the run is a digit.
+    """
+    if not (0 < index < len(text) - 1 and text[index] in _NUMBER_SEPS and text[index - 1] in _DIGITS):
+        return False
+    following = index + 1
+    while following < len(text) and text[following] in " \t":
+        following += 1
+    return following > index + 1 and following < len(text) and text[following] in _DIGITS
+
+
 def is_arabic(char: str) -> bool:
     """True when ``char`` is an Arabic letter or mark."""
     code = ord(char)
@@ -139,6 +154,10 @@ def to_latin(text: str, require_arabic: bool = True) -> str:
 _MARKS = NO_SPACE_BEFORE + CLOSERS
 _NO_SPACE_BEFORE_RE = re.compile(r"[ \t]+([%s])" % re.escape(_MARKS))
 _SPACE_AFTER_RE = re.compile(r"([%s])(?=[^\s%s])" % (re.escape(NO_SPACE_BEFORE), re.escape(_MARKS)))
+# A tab right after punctuation or a closing bracket is the spacing the docstring
+# promises to normalise to one space. A tab between two words may be deliberate
+# (a table cell, say), so only a tab in this position is touched.
+_TAB_AFTER_RE = re.compile(r"([%s])\t[ \t]*(?=[^\s%s])" % (re.escape(_MARKS), re.escape(_MARKS)))
 _NO_SPACE_AFTER_OPENER_RE = re.compile(r"([%s])[ \t]+" % re.escape(OPENERS))
 _RUNS_RE = re.compile(r"[ \t]{2,}")
 
@@ -160,6 +179,10 @@ def fix_spacing(text: str) -> str:
         indent, line = line[:margin], line[margin:]
         line = _NO_SPACE_BEFORE_RE.sub(r"\1", line)
         line = _NO_SPACE_AFTER_OPENER_RE.sub(r"\1", line)
+        line = _TAB_AFTER_RE.sub(
+            lambda m: m.group(0) if _is_number_separator_across_tabs(line, m.start()) else m.group(1) + " ",
+            line,
+        )
         line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
         line = _RUNS_RE.sub(" ",line)
         lines.append(indent + line)
@@ -228,7 +251,22 @@ def problems(text: str) -> list:
             )
         if char in NO_SPACE_BEFORE and index + 1 < len(text) and not _is_number_separator(text, index):
             nxt = text[index + 1]
-            if not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS:
+            if nxt == "\t":
+                # A tab is not the one space fix_spacing() puts here, so it is
+                # reported the same way a missing space is, unless nothing but
+                # a closer or the end of the line follows it.
+                following = index + 1
+                while following < len(text) and text[following] in " \t":
+                    following += 1
+                missing = (
+                    following < len(text)
+                    and not text[following].isspace()
+                    and text[following] not in NO_SPACE_BEFORE + CLOSERS
+                    and not _is_number_separator_across_tabs(text, index)
+                )
+            else:
+                missing = not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS
+            if missing:
                 found.append(
                     {
                         "code": "missing-space-after-punctuation",
