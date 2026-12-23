@@ -230,6 +230,9 @@ def problems(text: str) -> list:
     ``unbalanced-bracket``.
 
     ``space-before-punctuation`` also covers spaces before closing brackets and quotes.
+    ``missing-space-after-punctuation`` also covers a tab, alone or in a run with spaces,
+    after punctuation or a closing bracket or quote: that is not the one space
+    :func:`fix_spacing` puts there, so it is reported until it is fixed.
     """
     found = []
     for index, char in enumerate(text):
@@ -249,23 +252,37 @@ def problems(text: str) -> list:
                     "message": "no space before %r" % char,
                 }
             )
-        if char in NO_SPACE_BEFORE and index + 1 < len(text) and not _is_number_separator(text, index):
+        if char in NO_SPACE_BEFORE + CLOSERS and index + 1 < len(text) and not _is_number_separator(text, index):
             nxt = text[index + 1]
-            if nxt == "\t":
-                # A tab is not the one space fix_spacing() puts here, so it is
-                # reported the same way a missing space is, unless nothing but
-                # a closer or the end of the line follows it.
+            if nxt in " \t":
+                # A run containing a tab is not the one space fix_spacing()
+                # puts here: it normalises a tab after punctuation or a
+                # closing bracket or quote, and squeezes a space/tab run to
+                # one space. Report such a run the same way a missing space
+                # is reported, so the reporter and the fixer agree whatever
+                # order the spaces and tabs come in. A run of spaces alone
+                # is still left unreported, as before, and nothing is
+                # reported when only a closer, the end of the line or the
+                # rest of a number follows the run.
                 following = index + 1
                 while following < len(text) and text[following] in " \t":
                     following += 1
                 missing = (
-                    following < len(text)
+                    "\t" in text[index + 1 : following]
+                    and following < len(text)
                     and not text[following].isspace()
                     and text[following] not in NO_SPACE_BEFORE + CLOSERS
                     and not _is_number_separator_across_tabs(text, index)
                 )
             else:
-                missing = not nxt.isspace() and nxt not in NO_SPACE_BEFORE + CLOSERS
+                # No space at all. Only punctuation gains one from
+                # fix_spacing(); a closing bracket hard against the next
+                # word is left as it is, so it is not reported either.
+                missing = (
+                    char in NO_SPACE_BEFORE
+                    and not nxt.isspace()
+                    and nxt not in NO_SPACE_BEFORE + CLOSERS
+                )
             if missing:
                 found.append(
                     {

@@ -60,7 +60,10 @@ double quotes are left alone.
 `space-before-punctuation`, `missing-space-after-punctuation`, `space-after-opening-bracket`
 and `unbalanced-bracket`. It is
 what the `--check` flag prints, and it exits 1 when it finds something, so it works in CI.
-`space-before-punctuation` also reports spaces or tabs before closing brackets and quotes.
+`space-before-punctuation` also reports spaces or tabs before closing brackets and quotes, and
+`missing-space-after-punctuation` also reports a tab (alone or in a run with spaces) after
+punctuation or a closing bracket or quote, since that is not the one space `fix_spacing` puts
+there.
 
 `unbalanced(text)` and `mirror(text)` handle brackets: the first finds the ones without a
 partner (checking nesting, so `([)]` is two problems), the second swaps each bracket for its
