@@ -123,6 +123,49 @@ def test_a_tab_after_a_closing_bracket_becomes_one_space():
     assert fix_spacing("(نص)\tكيف") == "(نص) كيف"
 
 
+@pytest.mark.parametrize("run", [" \t", "\t ", " \t ", " \t\t"])
+def test_a_space_tab_run_after_punctuation_is_fixed_and_reported(run):
+    # The order of the spaces and tabs must not matter: fix_spacing()
+    # squeezes every such run to one space, so problems() reports every
+    # one of them, not only a run that happens to start with the tab.
+    text = "مرحبا،%sكيف" % run
+    assert fix_spacing(text) == "مرحبا، كيف"
+    assert [item["code"] for item in problems(text)] == ["missing-space-after-punctuation"]
+    assert problems(fix_spacing(text)) == []
+
+
+@pytest.mark.parametrize("text, expected", [("(نص)\tكيف", "(نص) كيف"), ("(نص) \tكيف", "(نص) كيف"), ("[نص]\tكيف", "[نص] كيف"), ("«نص»\tكيف", "«نص» كيف")])
+def test_a_tab_after_a_closing_bracket_or_quote_is_reported(text, expected):
+    # fix_spacing() already turned this tab into one space; the reporter
+    # stayed silent, so a caller could not detect it in --check.
+    assert fix_spacing(text) == expected
+    assert [item["code"] for item in problems(text)] == ["missing-space-after-punctuation"]
+    assert problems(expected) == []
+
+
+def test_no_space_after_a_closing_bracket_is_neither_fixed_nor_reported():
+    # The narrower decision from #14, kept: only the tab is normalised.
+    # fix_spacing() does not insert a space after a closer, so the
+    # reporter must not claim one is missing.
+    assert fix_spacing("(نص)كيف") == "(نص)كيف"
+    assert problems("(نص)كيف") == []
+
+
+def test_a_tab_before_a_closer_is_only_reported_as_space_before():
+    text = "قال «نص،\t»"
+    assert fix_spacing(text) == "قال «نص،»"
+    assert [item["code"] for item in problems(text)] == ["space-before-punctuation"]
+
+
+def test_a_tab_after_a_decimal_point_is_left_alone():
+    assert fix_spacing("3.\t14") == "3.\t14"
+    assert problems("3.\t14") == []
+
+
+def test_a_space_tab_run_after_punctuation_keeps_the_indentation():
+    assert fix_spacing("  مرحبا، \tكيف") == "  مرحبا، كيف"
+
+
 def test_a_tab_between_words_is_left_alone():
     # Only the tab after punctuation is normalised; a tab between words may be
     # deliberate, for example inside a table cell.
