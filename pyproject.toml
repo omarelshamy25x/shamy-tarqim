@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shamy-tarqim"
-version = "0.1.0"
+version = "0.1.1"
 description = "Arabic punctuation and the spacing around it: convert the marks next to Arabic text, tidy the spaces, and report what is wrong. Pure Python."
 readme = "README.md"
 license = { text = "MIT" }

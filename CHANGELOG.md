@@ -1,17 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2027-01-01
 
 - `to_arabic`, `fix_spacing`, `fix` and `problems` leave the marks inside a link, an email
   address, a file path and a time alone, so `https://example.com` no longer becomes
-  `https: //example. com` (#10).
+  `https: //example. com` (#10, fix and tests from AngelP17 in #17).
 - `fix_spacing` keeps the indentation at the start of a line, so a code block or a nested
   list keeps its left margin (#11, #13).
 - `fix_spacing` removes spaces before paired closing quotes (`»`, `”`, `’`), and `problems`
   reports spaces or tabs before closing brackets and quotes as `space-before-punctuation`.
 - `fix_spacing` removes a space after an opening bracket, and `problems` reports it as `space-after-opening-bracket`.
 
-## 0.1.0
+## 0.1.0 - 2026-12-06
 
 - `to_arabic` and `to_latin` convert `,` `;` `?` and `،` `؛` `؟` in both directions, only
   where the mark sits next to Arabic text unless `require_arabic=False`.

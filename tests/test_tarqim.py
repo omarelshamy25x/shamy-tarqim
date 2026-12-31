@@ -395,7 +395,13 @@ def test_the_docstring_examples_run():
 
 
 def test_the_version_is_declared():
-    assert shamy_tarqim.__version__ == "0.1.0"
+    """One version, in two places, and they have to agree: bumping is a release step."""
+    import pathlib
+    import re
+
+    pyproject = (pathlib.Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    declared = re.search(r'(?m)^version = "([^"]+)"$', pyproject).group(1)
+    assert shamy_tarqim.__version__ == declared
 
 
 # --- command line ----------------------------------------------------------
