@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this library in work you publish, cite it with the metadata below."
+title: shamy-tarqim
+type: software
+authors:
+  - family-names: Elshamy
+    given-names: Omar
+    website: "https://github.com/omarelshamy25x"
+repository-code: "https://github.com/omarelshamy25x/shamy-tarqim"
+url: "https://pypi.org/project/shamy-tarqim/"
+license: MIT
+abstract: "Arabic punctuation and the spacing around it: convert the marks next to Arabic text, tidy the spaces, and report what is wrong. Pure Python, no dependencies."
+keywords:
+  - arabic
+  - punctuation
+  - spacing
+  - rtl
+  - linter
+  - text

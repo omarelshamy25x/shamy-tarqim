@@ -457,6 +457,24 @@ def test_check_reports_a_space_before_a_closing_quote_until_fixed():
     assert checked.stdout.strip() == ""
 
 
+def test_the_cli_refuses_empty_input():
+    """Piping nothing in is a mistake worth naming, not a silent success."""
+    out = _run([sys.executable, "-m", "shamy_tarqim"], input="", capture_output=True)
+    assert out.returncode == 2
+    assert "nothing to work on" in out.stderr
+
+
+def test_the_cli_converts_to_arabic_everywhere():
+    """--to-arabic writes the Arabic marks even where the rule would leave the ASCII one."""
+    out = _run([sys.executable, "-m", "shamy_tarqim", "--to-arabic", "\u0645\u0631\u062d\u0628\u0627, \u0643\u064a\u0641"], capture_output=True, check=True)
+    assert out.stdout.strip() == "\u0645\u0631\u062d\u0628\u0627\u060c \u0643\u064a\u0641"
+
+
+def test_the_cli_tidies_spaces_without_touching_the_marks():
+    out = _run([sys.executable, "-m", "shamy_tarqim", "--spacing-only", "\u0645\u0631\u062d\u0628\u0627 , \u0643\u064a\u0641"], capture_output=True, check=True)
+    assert out.stdout.strip() == "\u0645\u0631\u062d\u0628\u0627, \u0643\u064a\u0641"
+
+
 def test_the_cli_reads_standard_input():
     out = _run([sys.executable, "-m", "shamy_tarqim"], input="\u0645\u0631\u062d\u0628\u0627 , \u0643\u064a\u0641\n", capture_output=True, check=True)
     assert out.stdout.strip() == "مرحبا، كيف"

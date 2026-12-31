@@ -28,6 +28,22 @@ jobs:
       - name: Test
         run: python -m pytest -q
 
+  coverage:
+    # The CLI tests run the package as a subprocess, so the coverage has to follow them there.
+    # That works on Linux and macOS, which is why the gate has its own Linux job.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[test]
+      - name: Tests with the coverage gate
+        run: python -m pytest -q --cov --cov-report=term-missing
+
   build:
     runs-on: ubuntu-22.04
     steps:

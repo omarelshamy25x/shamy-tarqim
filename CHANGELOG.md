@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Packaging
+
+- The sdist now carries the changelog, CONTRIBUTING, CITATION.cff and the tests, so a reader who
+  builds from source can run the suite and read what changed. Until now it was the package and
+  the README.
+- The suite has a coverage gate (98%, and the package is at 100% of lines), in a CI job on Linux
+  where coverage can follow the CLI's subprocesses. Three branches the tests never reached are
+  covered now: empty input, `--to-arabic` and `--spacing-only`.
+- A `CITATION.cff`, so GitHub and Zenodo can read the citation instead of guessing at it, and a
+  `Documentation` link in the package metadata pointing at the new reference.
+
+### Docs
+
+- The API reference is built with pdoc and published to GitHub Pages on every push to main,
+  the same way the other libraries in the family do it: https://omarelshamy25x.github.io/shamy-tarqim/
+
 ## 0.1.1 - 2027-01-01
 
 - `to_arabic`, `fix_spacing`, `fix` and `problems` leave the marks inside a link, an email

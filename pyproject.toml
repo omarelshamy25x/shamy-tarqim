@@ -20,17 +20,31 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/omarelshamy25x/shamy-tarqim"
+Documentation = "https://omarelshamy25x.github.io/shamy-tarqim/"
+Hub = "https://omarelshamy25x.github.io/shamy/"
 Source = "https://github.com/omarelshamy25x/shamy-tarqim"
+Changelog = "https://github.com/omarelshamy25x/shamy-tarqim/blob/main/CHANGELOG.md"
 Issues = "https://github.com/omarelshamy25x/shamy-tarqim/issues"
+PyPI = "https://pypi.org/project/shamy-tarqim/"
 
 [project.scripts]
 shamy-tarqim = "shamy_tarqim.__main__:main"
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+test = ["pytest>=7", "pytest-cov>=5"]
 
 [tool.setuptools]
 packages = ["shamy_tarqim"]
+
+[tool.coverage.run]
+# Only the package counts; the tests are the instrument, not the subject.
+source = ["shamy_tarqim"]
+# The CLI tests run the package as a subprocess, so the coverage has to follow them there.
+# That works on Linux and macOS, which is why the gate has its own Linux job in CI.
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 98
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
