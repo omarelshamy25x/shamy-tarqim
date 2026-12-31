@@ -490,3 +490,130 @@ def test_numbers_keep_internal_separators():
         "مرحبا,كيف 3,5",
     ]:
         assert problems(fix(sample)) == []
+
+# --- links, emails, paths and times ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The four cases from #10.
+        "انظر إلى https://example.com/docs?a=1 للتفاصيل",
+        "راسلني على omar@example.com",
+        "افتح C:\\Users\\omar\\notes.txt",
+        "شارك في github.com/omarelshamy25x/shamy-tarqim",
+        # The same shapes on their own.
+        "https://example.com",
+        "a.b@example.com",
+        "/usr/local/file.txt",
+        "C:/x/y.py",
+        "notes.txt",
+        # Every mark a link can carry, and an Arabic page name.
+        "https://example.com:8080/a,b;c!d%20e?f=1&g=a:b#h.i",
+        "https://ar.wikipedia.org/wiki/القاهرة?action=raw",
+        "https://ar.wikipedia.org/wiki/سانتا_مونيكا،_كاليفورنيا",
+        "https://example.com/search?q=قهوة,شاي",
+        "https://موقع.مصر/صفحة",
+        "https://example.com/a)b",
+        "example.com:8080/a?b=1,2",
+        "example.com?a=1",
+        "mailto:omar@example.com?subject=a,b",
+        # Paths, including ones that start with a dot or hold an Arabic name.
+        "افتح ./run.sh ثم ../lib/a.py",
+        "انسخ ~/.config/app.toml",
+        "افتح src/.env و src/app.py:12",
+        "افتح a/../b.txt",
+        "افتح C:\\مستندات\\ملف.pdf",
+        "افتح /مجلد/ملف.txt",
+        "افتح \\\\server\\share\\a.txt",
+        "افتح ملف résumé.pdf",
+        # Times and dates.
+        "الاجتماع الساعة 12:30.",
+        "الساعة ١٢:٣٠",
+        "من 12:30:45 إلى 13:00",
+        "التاريخ 2026/12/09",
+        "بتاريخ 2026-12-09T12:30:00Z",
+    ],
+)
+def test_a_link_an_email_a_path_and_a_time_are_left_alone(text):
+    assert fix(text) == text
+    assert fix(text, require_arabic=False) == text
+    assert fix_spacing(text) == text
+    assert problems(text) == []
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # The mark after a link belongs to the sentence.
+        ("زوروا https://example.com/a?b=1, شكرا", "زوروا https://example.com/a?b=1، شكرا"),
+        ("زوروا https://example.com/a?b=1 , شكرا", "زوروا https://example.com/a?b=1، شكرا"),
+        ("زوروا https://example.com/a،شكرا", "زوروا https://example.com/a، شكرا"),
+        ("زوروا https://example.com/a,شكرا", "زوروا https://example.com/a، شكرا"),
+        ("زوروا (https://example.com/a),شكرا", "زوروا (https://example.com/a)، شكرا"),
+        ("زوروا «https://example.com/a»,شكرا", "زوروا «https://example.com/a»، شكرا"),
+        ("زوروا https://example.com/a_(b), شكرا", "زوروا https://example.com/a_(b)، شكرا"),
+        ("زوروا https://example.com .", "زوروا https://example.com."),
+        ("الموقع:https://example.com", "الموقع: https://example.com"),
+        ("راسلني على omar@example.com,شكرا", "راسلني على omar@example.com، شكرا"),
+        ("راسلني على omar@example.com.شكرا", "راسلني على omar@example.com. شكرا"),
+        ("افتح C:\\a\\b.txt,ثم أغلقه", "افتح C:\\a\\b.txt، ثم أغلقه"),
+        ("الموعد:12:30,لا تتأخر", "الموعد: 12:30، لا تتأخر"),
+        ("مرحبا,كيف notes.txt ?", "مرحبا، كيف notes.txt?"),
+    ],
+)
+def test_the_punctuation_around_a_link_is_still_fixed(text, expected):
+    assert fix(text) == expected
+    assert problems(text) != []
+    assert problems(expected) == []
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("مرحبا,كيف", "مرحبا، كيف"),
+        ("مرحبا , كيف", "مرحبا، كيف"),
+        ("انتهى.شكرا", "انتهى. شكرا"),
+        ("Hello,world", "Hello, world"),
+        ("قال Hello,world ثم سكت", "قال Hello, world ثم سكت"),
+        ("wait...what", "wait... what"),
+        ("hello .world", "hello. world"),
+        ("نعم/لا,ثم", "نعم/لا، ثم"),
+    ],
+)
+def test_a_mark_between_words_is_still_punctuation(text, expected):
+    assert fix(text) == expected
+    assert problems(expected) == []
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # The shape of a host or a file name, so not repaired.
+        ("He left.Then he came back", "He left.Then he came back"),
+        ("1.First", "1.First"),
+        # Still inside the link, as far as the shape can tell.
+        ("https://example.com.شكرا", "https://example.com.شكرا"),
+        ("https://example.com/القاهرة,شكرا", "https://example.com/القاهرة,شكرا"),
+        # Not one of the shapes, so the mark is still taken for punctuation.
+        ("localhost:8080", "localhost: 8080"),
+        ("git@host:path", "git@host: path"),
+        ("std::vector", "std:: vector"),
+        ("احذف .env", "احذف. env"),
+        ("ملف.pdf", "ملف. pdf"),
+    ],
+)
+def test_the_limits_the_readme_names(text, expected):
+    assert fix(text) == expected
+    assert problems(expected) == []
+
+
+def test_the_brackets_of_a_link_do_not_hide_the_ones_around_it():
+    assert problems("(https://example.com/a_(b))") == []
+    assert [(item["code"], item["index"]) for item in problems("(https://example.com/a_(b)")] == [("unbalanced-bracket", 0)]
+
+
+def test_check_is_silent_about_a_link():
+    out = _run([sys.executable, "-m", "shamy_tarqim", "--check", "انظر إلى https://example.com/docs?a=1 للتفاصيل"], capture_output=True)
+    assert out.returncode == 0
+    assert out.stdout.strip() == ""

@@ -111,6 +111,64 @@ def _neighbour_is_arabic(text: str, index: int) -> bool:
     return right < len(text) and is_arabic(text[right])
 
 
+# A mark can also hold a token together: the colon in ``https://``, the full stop in
+# ``notes.txt``. The shapes below are the tokens whose marks are never punctuation. They are
+# named one by one, so a mark that is in none of them (``Hello,world``) is still repaired.
+
+# The Arabic ranges without their punctuation: letters, vowel marks and digits.
+_ARABIC_CHARS = r"\u0620-\u0669\u066e-\u06d3\u06d5-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufefc"
+_NAME_CHARS = r"0-9A-Za-z\u00c0-\u024f_\-"
+_NAME = f"[{_NAME_CHARS}]+"
+_NAME_START = f"(?<![{_NAME_CHARS}])"
+_HOST = rf"{_NAME}(?:\.{_NAME})+"
+# The rest of a link or a path runs up to a space, a quote or an angle bracket. A comma
+# between two Arabic letters may be part of a page name. After anything else, an Arabic mark,
+# or a Latin one with Arabic right behind it, is back in the sentence.
+_SENTENCE_MARK = f"(?<![{_ARABIC_CHARS}])(?:[\u060c\u061b\u061f]|[,;!](?=[{_ARABIC_CHARS}]))"
+_REST = rf'(?:(?!{_SENTENCE_MARK})[^\s<>"\u00ab\u00bb\u201c\u201d\u2018\u2019])*'
+
+_TOKEN_SHAPES = (
+    # https://example.com/docs?a=1
+    rf"[A-Za-z][A-Za-z0-9+.\-]{{0,30}}://{_REST}",
+    # mailto:omar@example.com
+    rf"{_NAME_START}mailto:(?=[{_NAME_CHARS}]){_REST}",
+    # omar@example.com
+    rf"(?<![{_NAME_CHARS}.%+'])[{_NAME_CHARS}.%+']+@{_HOST}",
+    # C:\Users\omar\notes.txt, C:/x/y.py, ~/a.toml, ./run.sh, \\server\a.txt, /usr/a.txt
+    rf"(?<![\w./\\])(?:[A-Za-z]:[/\\]|~/|\.{{1,2}}[/\\]|\\\\|/(?=[{_NAME_CHARS}.]|[{_ARABIC_CHARS}{_NAME_CHARS}]+/)){_REST}",
+    # example.com:8080/a?b=1
+    rf"{_NAME_START}{_HOST}(?::[0-9]+)?(?:/|\?{_NAME}=){_REST}",
+    # example.com, notes.txt, src/app.py:12
+    rf"{_NAME_START}{_NAME}(?:(?:\.|[/\\](?:\.{{1,2}}[/\\])*\.?){_NAME})+(?::[0-9]+)*",
+    # 12:30
+    "[0-9\u0660-\u0669]+(?::[0-9\u0660-\u0669]+)+",
+)
+_TOKEN_RE = re.compile("|".join(_TOKEN_SHAPES))
+_TOKEN_MARKS_RE = re.compile("[%s]" % re.escape(NO_SPACE_BEFORE + "()[]{}"))
+
+
+def _hide_token(match) -> str:
+    """The matched token with its marks replaced by letters, except the ones that end it."""
+    token = match.group(0)
+    end = len(token)
+    spare = {closer: token.count(closer) - token.count(opener) for opener, closer in ("()", "[]", "{}")}
+    while end and (token[end - 1] in NO_SPACE_BEFORE or spare.get(token[end - 1], 0) > 0):
+        end -= 1
+        if token[end] in spare:
+            spare[token[end]] -= 1
+    return _TOKEN_MARKS_RE.sub("x", token[:end]) + token[end:]
+
+
+def _hide_tokens(text: str) -> str:
+    """``text`` with the marks inside links, emails, paths and times replaced by letters.
+
+    The result has the same length and the same spaces, so an index into it is an index into
+    ``text``. :func:`to_arabic`, :func:`fix_spacing` and :func:`problems` all look for
+    punctuation in this copy, which is what keeps the fixer and the checker in agreement.
+    """
+    return _TOKEN_RE.sub(_hide_token, text)
+
+
 def _check_require_arabic(value: bool) -> None:
     if not isinstance(value, bool):
         raise TypeError("require_arabic must be a bool, got %s" % type(value).__name__)
@@ -121,12 +179,14 @@ def to_arabic(text: str, require_arabic: bool = True) -> str:
 
     With ``require_arabic`` (the default) a mark is only replaced when Arabic text sits next
     to it, so an English sentence keeps its own punctuation. Set it to ``False`` to convert
-    every one of them, which is what you want for text you already know is Arabic.
+    every one of them, which is what you want for text you already know is Arabic. A mark
+    inside a link, an email address or a path is never replaced.
     """
     _check_require_arabic(require_arabic)
     out = []
+    hidden = _hide_tokens(text)
     for index, char in enumerate(text):
-        replacement = TO_ARABIC.get(char)
+        replacement = TO_ARABIC.get(hidden[index])
         if replacement is None or _is_number_separator(text, index) or (require_arabic and not _neighbour_is_arabic(text, index)):
             out.append(char)
         else:
@@ -170,10 +230,10 @@ def fix_spacing(text: str) -> str:
     punctuation when something follows it, squeezes runs of spaces between words, and strips
     trailing spaces at the end of each line. A run of spaces or tabs at the start of a line is
     indentation, not spacing between words, so it is kept exactly as it is. Newlines and the
-    words themselves are left alone.
+    words themselves are left alone, and so are links, email addresses, paths and times.
     """
     lines = []
-    for line in text.split("\n"):
+    for original, line in zip(text.split("\n"), _hide_tokens(text).split("\n")):
         line = line.rstrip()
         margin = len(line) - len(line.lstrip(" \t"))
         indent, line = line[:margin], line[margin:]
@@ -185,7 +245,10 @@ def fix_spacing(text: str) -> str:
         )
         line = _SPACE_AFTER_RE.sub(lambda m: m.group(1) if _is_number_separator(line, m.start()) else m.group(1) + " ",line,)
         line = _RUNS_RE.sub(" ",line)
-        lines.append(indent + line)
+        # Only spaces and tabs were added or removed, so the other characters are still in
+        # their order and the hidden marks can be put back.
+        kept = (char for char in original if char not in " \t")
+        lines.append(indent + "".join(char if char in " \t" else next(kept) for char in line))
     return "\n".join(lines)
 
 
@@ -233,7 +296,11 @@ def problems(text: str) -> list:
     ``missing-space-after-punctuation`` also covers a tab, alone or in a run with spaces,
     after punctuation or a closing bracket or quote: that is not the one space
     :func:`fix_spacing` puts there, so it is reported until it is fixed.
+
+    The marks inside a link, an email address, a path or a time are not punctuation, so they
+    are never reported.
     """
+    text = _hide_tokens(text)
     found = []
     for index, char in enumerate(text):
         if char in TO_ARABIC and not _is_number_separator(text, index) and _neighbour_is_arabic(text, index):

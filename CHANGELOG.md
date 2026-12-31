@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `to_arabic`, `fix_spacing`, `fix` and `problems` leave the marks inside a link, an email
+  address, a file path and a time alone, so `https://example.com` no longer becomes
+  `https: //example. com` (#10).
 - `fix_spacing` keeps the indentation at the start of a line, so a code block or a nested
   list keeps its left margin (#11, #13).
 - `fix_spacing` removes spaces before paired closing quotes (`»`, `”`, `’`), and `problems`

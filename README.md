@@ -55,6 +55,20 @@ double quotes are left alone.
 
 `fix(text)` does both, which is what most callers want.
 
+A mark that holds a token together is not punctuation. `to_arabic`, `fix_spacing`, `fix` and
+`problems` recognise these shapes and leave the marks inside them alone:
+
+- a link: anything after `scheme://` or `mailto:`, and a dotted host with or without a port, a
+  path or a query (`https://example.com/docs?a=1`, `github.com/user/repo`, `example.com:8080`);
+- an email address (`omar@example.com`);
+- a path that starts with a drive letter, `\\`, `/`, `~/`, `./` or `../`, and names joined by
+  `/`, `\` or a full stop (`C:\Users\omar\notes.txt`, `src/app.py:12`, `notes.txt`);
+- digits joined by a colon (`12:30`, `10:00:00`).
+
+A mark at the end of the token still belongs to the sentence, and so does a comma, semicolon
+or exclamation mark between a link and an Arabic word: `https://example.com,شكرا` becomes
+`https://example.com، شكرا`.
+
 `problems(text)` reports what is wrong without changing anything, as a list of dicts with
 `code`, `index` and `message`. Codes are `latin-punctuation`,
 `space-before-punctuation`, `missing-space-after-punctuation`, `space-after-opening-bracket`
@@ -82,8 +96,15 @@ other.
   know are Arabic.
 - **It does not repair prose.** No diacritics, no letter folding, no spelling. Those are
   separate jobs.
-- **It does not know about markup.** A comma inside a URL or a code span that happens to sit
-  next to Arabic will be converted like any other.
+- **It does not check that a link is a link.** The shapes above are all it knows. Two Latin
+  words joined by a full stop look like a host, so `left.Then` is left alone, and `1.First` with
+  it. A token with another shape is treated as text and does get a space: `localhost:8080`,
+  `git@host:path`, `std::vector`, a name that starts with a full stop (`.env`) and an Arabic
+  file name on its own (`ملف.pdf`). After `scheme://`, a full stop, a colon or a question mark
+  before an Arabic word is taken as part of the link, and so is a comma between two Arabic
+  words. `to_latin` does not look for these shapes.
+- **It does not know about markup.** A comma inside a code span that happens to sit next to
+  Arabic will be converted like any other.
 
 ## Command line
 
